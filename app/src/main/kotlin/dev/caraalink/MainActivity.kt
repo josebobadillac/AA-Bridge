@@ -25,8 +25,6 @@ import dev.caraalink.ui.HomeScreen
 import dev.caraalink.ui.NearbyCarsScreen
 import dev.caraalink.ui.SettingsScreen
 import dev.caraalink.ui.SetupScreen
-import dev.caraalink.ui.SupportDialog
-import dev.caraalink.support.SupportAsk
 import dev.caraalink.ui.theme.AaBridgeTheme
 
 enum class Screen { SETUP, HOME, SETTINGS, HELP, ABOUT, NEARBY }
@@ -38,8 +36,6 @@ class MainActivity : ComponentActivity() {
         private const val TAG = "MainActivity"
     }
 
-    private var supportBanner by mutableStateOf(false)
-    private var supportPopup by mutableStateOf(false)
     // Set where the intent arrives (onCreate/onNewIntent), read in onResume: onStart runs before onNewIntent.
     private var carLaunchPending = false
 
@@ -54,7 +50,6 @@ class MainActivity : ComponentActivity() {
         dev.caraalink.diagnostics.CrashMarker.consumeLastCrash(this)?.let { summary ->
             Toast.makeText(this, "Restarted after a crash: $summary", Toast.LENGTH_LONG).show()
         }
-        dev.caraalink.update.UpdateChecker.checkIfDue(this)
         maybeAutoStartOnAttach(intent, recreated = savedInstanceState != null)
         maybeStartAaTls(intent)
         carLaunchPending = launchedByCar(intent)
@@ -79,23 +74,16 @@ class MainActivity : ComponentActivity() {
                     Screen.HOME -> HomeScreen(
                         onOpenSettings = { screen = Screen.SETTINGS },
                         onOpenNearby = { openNearby(Screen.HOME) },
-                        showSupportBanner = supportBanner,
-                        onOpenSupport = { supportPopup = true },
                     )
                     Screen.SETTINGS -> SettingsScreen(
                         onBack = back,
                         onHelp = { fromSettings = true; screen = Screen.HELP },
                         onAbout = { fromSettings = true; screen = Screen.ABOUT },
-                        onSupport = { supportPopup = true },
                     )
                     Screen.HELP -> HelpScreen(onBack = back, onRunSetup = { fromSettings = false; screen = Screen.SETUP })
                     Screen.ABOUT -> AboutScreen(onBack = back)
                     Screen.NEARBY -> NearbyCarsScreen(onBack = back, onConnecting = { screen = Screen.HOME })
                 }
-                if (supportPopup) SupportDialog(
-                    onDismiss = { supportPopup = false },
-                    onSupported = { markSupported() },
-                )
             }
         }
     }
@@ -104,11 +92,11 @@ class MainActivity : ComponentActivity() {
      * Debug-build-only headless entry point for the AA TLS receiver, so it can
      * be driven over adb rather than by tapping Developer Tools:
      *
-     *   adb shell am start -n io.github.alimorgaan.aabridge/dev.caraalink.MainActivity --es aa_tls start \
+     *   adb shell am start -n dev.jose.gx3bridge/dev.caraalink.MainActivity --es aa_tls start \
      *       [--es aa_mode dial|listen] [--es aa_role server|client|auto] \
      *       [--ei aa_port 5277] [--es aa_host 127.0.0.1]
      *
-     *   adb shell am start -n io.github.alimorgaan.aabridge/dev.caraalink.MainActivity --es aa_tls stop
+     *   adb shell am start -n dev.jose.gx3bridge/dev.caraalink.MainActivity --es aa_tls stop
      *
      * Refuses to do anything outside a debuggable build, so a release APK
      * can't be poked into opening a listener from the shell.
@@ -189,16 +177,7 @@ class MainActivity : ComponentActivity() {
     // the attach intent here instead of onCreate.
     override fun onResume() {
         super.onResume()
-        val helped = AppSettings.supportHelped(this)
-        val supported = AppSettings.supported(this)
-        supportBanner = helped
-        val byCar = carLaunchPending
         carLaunchPending = false
-        val now = System.currentTimeMillis()
-        if (!byCar && SupportAsk.isDue(helped, supported, AppSettings.supportPopupShownAt(this), now)) {
-            supportPopup = true
-            AppSettings.setSupportPopupShownAt(this, now)
-        }
     }
 
     override fun onStart() {
@@ -215,12 +194,6 @@ class MainActivity : ComponentActivity() {
     private fun launchedByCar(intent: Intent?): Boolean =
         intent?.action == UsbManager.ACTION_USB_ACCESSORY_ATTACHED &&
             intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0
-
-    private fun markSupported() {
-        AppSettings.setSupported(this)
-        supportPopup = false
-        Toast.makeText(this, R.string.support_thanks, Toast.LENGTH_LONG).show()
-    }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)

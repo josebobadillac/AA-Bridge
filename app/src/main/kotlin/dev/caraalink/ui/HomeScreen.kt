@@ -126,7 +126,7 @@ private fun stopLink(context: Context) {
 }
 
 @Composable
-fun HomeScreen(onOpenSettings: () -> Unit, onOpenNearby: () -> Unit, showSupportBanner: Boolean, onOpenSupport: () -> Unit) {
+fun HomeScreen(onOpenSettings: () -> Unit, onOpenNearby: () -> Unit) {
     val context = LocalContext.current
     val serverRunning = rememberServerRunning()
     val connection = rememberConnection()
@@ -149,7 +149,6 @@ fun HomeScreen(onOpenSettings: () -> Unit, onOpenNearby: () -> Unit, showSupport
             .systemBarsPadding(),
     ) {
         DashTopBar(onOpenSettings)
-        if (showSupportBanner) SupportBanner(onOpenSupport, Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
         Column(
             Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -223,7 +222,6 @@ fun HomeScreen(onOpenSettings: () -> Unit, onOpenNearby: () -> Unit, showSupport
             }
             Spacer(Modifier.height(16.dp))
             HomeActions(state, connection, onOpenNearby)
-            SendLogsLink()
         }
     }
 }
@@ -246,21 +244,6 @@ private fun HomeActions(state: HomeState, connection: ConnectionSnapshot, onOpen
             AmberButton(stringResource(R.string.home_wifi_settings), { context.startActivity(Intent(Settings.Panel.ACTION_WIFI)) })
             Spacer(Modifier.height(4.dp))
             DashLink(stringResource(R.string.home_try_again)) { retryWireless(context, connection) }
-        }
-    }
-}
-
-/** Zips the logs and opens the share sheet, so a tester far away can send them over any chat app. */
-@Composable
-fun SendLogsLink() {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    Spacer(Modifier.height(4.dp))
-    DashLink(stringResource(R.string.home_send_logs)) {
-        scope.launch {
-            runCatching { withContext(Dispatchers.IO) { DiagnosticLogger(context, "app").shareAllLogsIntent() } }
-                .onSuccess { context.startActivity(Intent.createChooser(it, null)) }
-                .onFailure { Toast.makeText(context, it.toString(), Toast.LENGTH_LONG).show() }
         }
     }
 }

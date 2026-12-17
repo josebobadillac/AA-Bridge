@@ -46,7 +46,6 @@ class DeveloperToolsActivity : Activity() {
             setPadding(0, 0, 0, dp(20))
         })
 
-        root.addView(button("Export latest log") { exportLatestLog() })
         root.addView(button("Save log to Downloads") { saveLogToDownloads() })
         root.addView(button("Clear logs") { clearLogs() })
 
@@ -58,14 +57,6 @@ class DeveloperToolsActivity : Activity() {
         })
         root.addView(button("Connection diagnostics") {
             startActivity(Intent(this@DeveloperToolsActivity, ConnectionDiagnosticsActivity::class.java))
-        })
-        root.addView(button("Reset support asks") {
-            dev.caraalink.settings.AppSettings.resetSupportAsks(this)
-            Toast.makeText(this, "Support asks reset", Toast.LENGTH_SHORT).show()
-        })
-        root.addView(button("Save car support pages") {
-            saveCarSupportPage(1024, 536, egypt = true) { saveCarSupportPage(768, 1024, egypt = true) {
-                saveCarSupportPage(1024, 536, egypt = false) { saveCarSupportPage(768, 1024, egypt = false) } } }
         })
 
         setContentView(
@@ -80,29 +71,6 @@ class DeveloperToolsActivity : Activity() {
         setTextColor(Color.parseColor("#9AA7B2"))
         setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
         setPadding(0, dp(16), 0, dp(8))
-    }
-
-    /** Renders the car page the way the car gets it (a private virtual display) and saves it to Downloads as a PNG. */
-    private fun saveCarSupportPage(w: Int, h: Int, egypt: Boolean, then: () -> Unit = {}) {
-        val reader = android.media.ImageReader.newInstance(w, h, android.graphics.PixelFormat.RGBA_8888, 2)
-        val dpi = (minOf(w, h) / 720f * 213).toInt()
-        val virtual = getSystemService(android.hardware.display.DisplayManager::class.java)
-            .createVirtualDisplay("car-page-preview", w, h, dpi, reader.surface, 0)
-        val page = dev.caraalink.video.CarStatusPresentation(this, virtual.display, dev.caraalink.video.CarScreen.SUPPORT, onOpenAa = {}, egypt = egypt)
-        page.show()
-        window.decorView.postDelayed({
-            val name = reader.acquireLatestImage()?.use { image ->
-                val plane = image.planes[0]
-                val padded = android.graphics.Bitmap.createBitmap(plane.rowStride / plane.pixelStride, h, android.graphics.Bitmap.Config.ARGB_8888)
-                padded.copyPixelsFromBuffer(plane.buffer)
-                savePng(android.graphics.Bitmap.createBitmap(padded, 0, 0, w, h), "AABridge-car-support-page-${if (egypt) "egypt" else "abroad"}-${w}x$h.png")
-            }
-            page.dismiss()
-            virtual.release()
-            reader.close()
-            Toast.makeText(this, name?.let { "Saved $it to Downloads" } ?: "Car page capture failed", Toast.LENGTH_LONG).show()
-            then()
-        }, 1500)
     }
 
     private fun savePng(bitmap: android.graphics.Bitmap, name: String): String? {
@@ -138,25 +106,6 @@ class DeveloperToolsActivity : Activity() {
 
     private fun dp(value: Int): Int =
         TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, value.toFloat(), resources.displayMetrics).toInt()
-
-    private fun exportLatestLog() {
-        // Every subsystem's DiagnosticLogger now writes into the one shared,
-        // already-interleaved current log file -- nothing to merge anymore.
-        val logger = DiagnosticLogger(this, "app")
-        val file = logger.latestLogFile()
-        if (!file.exists() || file.length() == 0L) {
-            Toast.makeText(this, "No logs yet", Toast.LENGTH_LONG).show()
-            return
-        }
-        Log.i(TAG, "exportLatestLog: sharing ${file.name} (${file.length()} bytes)")
-        Toast.makeText(this, "Sharing ${file.name}", Toast.LENGTH_SHORT).show()
-        startActivity(
-            Intent.createChooser(
-                logger.shareFileIntent(file),
-                "Share AA Bridge logs",
-            )
-        )
-    }
 
     private fun clearLogs() {
         DiagnosticLogger.clearAll(this)

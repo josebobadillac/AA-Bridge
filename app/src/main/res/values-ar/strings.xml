@@ -64,7 +64,6 @@
     <string name="nearby_permission_body">يحتاج AA Bridge إلى إذن الأجهزة القريبة للعثور على سيارتك.</string>
     <string name="settings_wireless_car">السيارة اللاسلكية</string>
     <string name="settings_forget">إزالة</string>
-    <string name="settings_updates">البحث عن تحديثات</string>
     <string name="settings_about">حول التطبيق</string>
     <string name="settings_advanced">إعدادات متقدمة</string>
     <string name="help_blank_q">شاشة السيارة لا تعرض شيئًا</string>
@@ -74,7 +73,7 @@
     <string name="help_ask_q">الهاتف يسألني أي تطبيق أفتح</string>
     <string name="help_ask_a">اختر AA Bridge ثم «دائمًا». لن يسألك مرة أخرى.</string>
     <string name="help_setup_again">إعادة الإعداد</string>
-    <string name="made_by">من تطوير Ali Morgan</string>
+    <string name="made_by">GX3 Bridge</string>
     <string name="about_credit">مبني على CarAALink من تطوير JObersi10</string>
     <string name="about_license">مجاني ومفتوح المصدر، برخصة GPL-3.0</string>
     <string name="about_source">الكود المصدري</string>

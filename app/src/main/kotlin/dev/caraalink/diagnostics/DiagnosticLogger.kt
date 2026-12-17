@@ -44,44 +44,6 @@ class DiagnosticLogger(private val context: Context, private val tag: String) {
 
     fun latestLogFile(): File = flushedCurrentFile(context)
 
-    /** Builds a share-sheet [Intent] for the current log file. */
-    fun shareLatestIntent(): Intent = shareFileIntent(latestLogFile())
-
-    fun shareFileIntent(file: File): Intent {
-        val uri: Uri = FileProvider.getUriForFile(
-            context,
-            "${context.packageName}.fileprovider",
-            file,
-        )
-        return Intent(Intent.ACTION_SEND).apply {
-            type = "text/plain"
-            putExtra(Intent.EXTRA_STREAM, uri)
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        }
-    }
-
-    /** Zips every log file and builds a share-sheet [Intent], so a tester can send them from any chat app. */
-    fun shareAllLogsIntent(): Intent {
-        latestLogFile()
-        val dir = File(context.cacheDir, "reports").apply { mkdirs() }
-        dir.listFiles()?.forEach { it.delete() }
-        val zip = File(dir, "AABridge-logs-${SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())}.zip")
-        ZipOutputStream(zip.outputStream()).use { out ->
-            logDir(context).listFiles()?.sortedBy { it.name }?.forEach { f ->
-                out.putNextEntry(ZipEntry(f.name))
-                f.inputStream().use { it.copyTo(out) }
-                out.closeEntry()
-            }
-        }
-        val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", zip)
-        return Intent(Intent.ACTION_SEND).apply {
-            type = "application/zip"
-            putExtra(Intent.EXTRA_STREAM, uri)
-            putExtra(Intent.EXTRA_SUBJECT, zip.name)
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        }
-    }
-
     /**
      * Copies [file] into the public Downloads collection via MediaStore --
      * no WRITE_EXTERNAL_STORAGE permission needed (scoped storage, API 29+,

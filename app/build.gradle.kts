@@ -18,9 +18,10 @@ fun gitSha(): String = runCatching {
 android {
     namespace = "dev.caraalink"
     compileSdk = 34
+    buildToolsVersion = "35.0.0"
 
     defaultConfig {
-        applicationId = "io.github.alimorgaan.aabridge"
+        applicationId = "dev.jose.gx3bridge"
         minSdk = 29
         targetSdk = 34
         versionCode = 7
