@@ -86,6 +86,17 @@
             android:foregroundServiceType="connectedDevice|microphone|location" />
 
 
+        <!-- Reads what is playing, the next turn and notifications for the car home screen. Local only. -->
+        <service
+            android:name=".media.CarNotificationService"
+            android:exported="false"
+            android:label="Mi-GX3pro"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

@@ -52,6 +52,7 @@ class MainActivity : ComponentActivity() {
         }
         maybeAutoStartOnAttach(intent, recreated = savedInstanceState != null)
         maybeStartAaTls(intent)
+        maybeSim(intent)
         carLaunchPending = launchedByCar(intent)
         val firstScreen = if (AppSettings.setupComplete(this)) Screen.HOME else Screen.SETUP
         setContent {
@@ -101,6 +102,14 @@ class MainActivity : ComponentActivity() {
      * Refuses to do anything outside a debuggable build, so a release APK
      * can't be poked into opening a listener from the shell.
      */
+    /** Debug builds only: `adb shell am start -n dev.jose.gx3bridge/dev.caraalink.MainActivity --es sim start|stop`. */
+    private fun maybeSim(intent: Intent?) {
+        val op = intent?.getStringExtra("sim") ?: return
+        if ((applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) == 0) return
+        val action = if (op == "stop") UsbLinkForegroundService.ACTION_STOP else UsbLinkForegroundService.ACTION_START_SIM
+        startForegroundService(Intent(this, UsbLinkForegroundService::class.java).setAction(action))
+    }
+
     private fun maybeStartAaTls(intent: Intent?) {
         val probe = intent?.getStringExtra("aa_probe")
         if (probe != null) {
@@ -202,6 +211,7 @@ class MainActivity : ComponentActivity() {
         carLaunchPending = launchedByCar(intent)
         maybeAutoStartOnAttach(intent)
         maybeStartAaTls(intent)
+        maybeSim(intent)
     }
 
 }

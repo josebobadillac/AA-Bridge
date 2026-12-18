@@ -90,6 +90,10 @@ class CarDisplay(
         presentation = try {
             when {
                 mode == Mode.AA && aaVideoSize != null -> aaPresentation(display)
+                screen == CarScreen.HOME -> {
+                    mode = Mode.STATUS
+                    CarHomePresentation(context, display, onOpenAa)
+                }
                 else -> {
                     mode = Mode.STATUS
                     CarStatusPresentation(context, display, screen, onOpenAa)

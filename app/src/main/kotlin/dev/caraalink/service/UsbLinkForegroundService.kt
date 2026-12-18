@@ -83,6 +83,7 @@ class UsbLinkForegroundService : Service() {
     private var connectingTo: String? = null
     private var carHost: Pair<String, InetAddress?>? = null
     private var wirelessStreamed = false
+    private var simMode = false
     private var wirelessTimeout: Runnable? = null
     private var reconnectUntil = 0L
 
@@ -155,6 +156,7 @@ class UsbLinkForegroundService : Service() {
                     ?: AppSettings.wirelessCar(this)
                 beginWireless(target)
             }
+            ACTION_START_SIM -> beginSim()
             ACTION_STOP -> {
                 Log.i(TAG, "onStartCommand: ACTION_STOP")
                 stopping = true
@@ -363,6 +365,26 @@ class UsbLinkForegroundService : Service() {
         armWirelessTimeout(SEARCH_TIMEOUT_MS) { endWireless(WirelessPhase.NOT_FOUND) }
     }
 
+    /**
+     * Home simulator (debug builds only): listen on the car ports and accept loopback, so a PC script
+     * behind `adb forward` can play the car. No Wi-Fi Direct, no hello.
+     */
+    private fun beginSim() {
+        if ((applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) == 0) {
+            Log.w(TAG, "simulator refused: not a debuggable build")
+            stopSelf()
+            return
+        }
+        startForegroundWithMic()
+        stopping = false
+        acquireWakeLock()
+        SocketTransport.allowLoopback = true
+        simMode = true
+        wirelessLog.log("SIMULATOR mode: loopback accepted, waiting for the PC")
+        ConnectionStateHolder.update { it.copy(link = CarLink.WIRELESS, wireless = WirelessPhase.IDLE) }
+        startWirelessSession(fresh = true)
+    }
+
     private fun startWirelessSession(fresh: Boolean = false) {
         session?.stop()
         session = null
@@ -471,6 +493,11 @@ class UsbLinkForegroundService : Service() {
     /** The car closed its connections; a group that is still up gets a fresh session and one more hello. */
     private fun onWirelessSessionEnded(reason: String) {
         session = null
+        if (simMode && !stopping) {
+            wirelessLog.log("simulator session ended: $reason -- listening again")
+            startWirelessSession()
+            return
+        }
         if (stopping || wirelessLink == null) return
         wirelessLog.log("wireless session ended: $reason")
         val host = carHost ?: return
@@ -564,6 +591,8 @@ class UsbLinkForegroundService : Service() {
     }
 
     private fun cleanUp() {
+        simMode = false
+        SocketTransport.allowLoopback = false
         transportReconnectRunnable?.let { handler.removeCallbacks(it) }
         transportReconnectRunnable = null
         closeWireless(disconnect = true)
@@ -676,6 +705,7 @@ class UsbLinkForegroundService : Service() {
         internal fun afterFailedAttempt(reconnectUntil: Long, now: Long): WirelessPhase? =
             if (now < reconnectUntil) null else WirelessPhase.FAILED
 
+        const val ACTION_START_SIM = "dev.caraalink.service.action.START_SIM"
         const val ACTION_START_WIRELESS = "dev.caraalink.service.action.START_WIRELESS"
         const val EXTRA_CAR_ADDRESS = "car_address"
         const val EXTRA_CAR_NAME = "car_name"

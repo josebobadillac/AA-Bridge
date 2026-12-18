@@ -41,7 +41,7 @@ class CarSession(
     private fun closeAa() {
         aaWatchdog.removeCallbacksAndMessages(null)
         dev.caraalink.aa.AaSessionProbe.active?.stop()
-        display.showStatus(CarScreen.CLOSED)
+        display.showStatus(CarScreen.HOME)
     }
 
     @Volatile private var released = false
@@ -275,7 +275,7 @@ class CarSession(
                     // Session ended on its own (AA's Exit sends SHUTDOWN_REQUEST); don't leave a frozen frame up.
                     logger.log("AA watchdog: session ended on its own -- showing Closed")
                     watchdogRestartStreak = 0
-                    display.showStatus(CarScreen.CLOSED)
+                    display.showStatus(CarScreen.HOME)
                 } else {
                     val staleMs = System.currentTimeMillis() - probe.lastVideoFrameAt
                     if (probe.isConnectionActive) inactiveSince = 0L
@@ -393,7 +393,10 @@ class CarSession(
         CarScreenInfo.update(config.width, config.height)
         val fps = if (config.wantFps > 0) config.wantFps else 30
         // The car's own request, as CarbitLink sends it; the setting only covers a car that asks for none.
-        val bitRate = if (config.bitRate > 0) config.bitRate else dev.caraalink.settings.AppSettings.videoBitrateKbps(context) * 1000
+        val bitRate = maxOf(
+            if (config.bitRate > 0) config.bitRate else dev.caraalink.settings.AppSettings.videoBitrateKbps(context) * 1000,
+            MIN_BITRATE, // the GX3 Pro asks 4 Mbps, which blurs on motion; Wi-Fi Direct carries more
+        )
         // The dongle re-sends this CONFIG_CAPTURE control message on its own
         // periodically -- not just on an actual resolution/orientation change
         // -- confirmed from a real log: it showed up twice (~9s apart) during
@@ -427,8 +430,8 @@ class CarSession(
         // First point the car display exists; once per session, since every CONFIG_CAPTURE lands here.
         if (!autoLaunchedAa) {
             autoLaunchedAa = true
-            // Re-checked here: wireless reaches this point seconds after the user may have tapped «دعمت قبل كده».
-            openAndroidAuto()
+            // The car starts on our own home screen; the driver taps "Android Auto" from there.
+            display.showStatus(CarScreen.HOME)
         }
     }
 
@@ -575,6 +578,7 @@ class CarSession(
         private const val AA_WATCHDOG_STARTUP_MS = 60_000L
         private const val AA_WATCHDOG_STALL_MAX_MS = 60_000L
         private const val AA_VIDEO_STALL_MS = 90_000L
+        private const val MIN_BITRATE = 8_000_000
         private const val SERVER_POLL_MS = 2_000L
         private const val NOT_RESPONDING_RETRY_MS = 5_000L
 
@@ -582,7 +586,7 @@ class CarSession(
 
         /** Automatic reopens (restarts, retries, polls) must not undo an unplug or a deliberate exit. */
         internal fun mayAutoOpenAa(released: Boolean, screen: CarScreen): Boolean =
-            !released && screen != CarScreen.CLOSED
+            !released && screen != CarScreen.CLOSED && screen != CarScreen.HOME
 
         /** A still screen is fine while Android Auto answers pings; its clock still redraws every minute. */
         internal fun aaStalled(silentMs: Long, videoStaleMs: Long, silentLimitMs: Long): Boolean =

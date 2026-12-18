@@ -104,6 +104,10 @@ class PxcChannel(
         }
         if (cmd != HEARTBEAT && cmd != 0x10750 && cmd != 0x10430) {
             logger.log("PXC C2P 0x${hex(cmd)} len=${body.size}" + preview(body))
+            // Large JSON from the car (e.g. its function catalogue): keep the whole text once, whitespace squeezed.
+            if (body.size > 300) {
+                logger.log("PXC C2P 0x${hex(cmd)} FULL " + String(body, Charsets.UTF_8).replace(Regex("\\s+"), " "))
+            }
         }
         when {
             cmd == CLIENT_INFO -> {

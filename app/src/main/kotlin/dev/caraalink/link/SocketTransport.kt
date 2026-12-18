@@ -144,8 +144,12 @@ class SocketTransport(
     }
 
     companion object {
+        /** Home simulator only: also accept the loopback interface (the PC reaches us through adb forward). Debug builds set it. */
+        @Volatile var allowLoopback = false
+
         /** The car only reaches us over Wi-Fi Direct; anyone on the phone's other networks is refused. */
-        internal fun acceptsInterface(name: String?): Boolean = name?.startsWith("p2p") == true
+        internal fun acceptsInterface(name: String?): Boolean =
+            name?.startsWith("p2p") == true || (allowLoopback && name == "lo")
 
         const val PXC_PORT = 10922
         val PORTS = listOf(PXC_PORT, 10921, 10920)

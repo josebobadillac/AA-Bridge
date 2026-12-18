@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<!-- PROTOTIPO DESECHABLE: solo para ver la idea en la PC. No es código de la app. -->
+<html lang="es"><head><meta charset="utf-8"><title>GX3 Bridge · prototipo de inicio</title>
+<style>
+*{box-sizing:border-box;margin:0}
+body{background:#05080b;color:#e8f1f2;font-family:system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;gap:10px;padding:12px;min-height:100vh}
+#bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:14px}
+#bar button{background:#18222a;color:#e8f1f2;border:1px solid #2f3f4a;border-radius:8px;padding:6px 12px;cursor:pointer}
+#bar button.on{background:#0d9488;border-color:#0d9488}
+#wrap{width:min(98vw,calc(96vh*2.4444));aspect-ratio:1760/720;position:relative;overflow:hidden;border-radius:14px;border:1px solid #22313b}
+#scr{width:1760px;height:720px;transform-origin:0 0;background:#0a0e12;position:relative}
+.card{position:absolute;background:#12202a;border-radius:24px;padding:22px 26px;border:1px solid #1c3340}
+.lbl{font-size:22px;color:#7f97a3;letter-spacing:.06em;text-transform:uppercase}
+.big{font-size:84px;font-weight:700;line-height:1}
+.btn{position:absolute;border-radius:24px;display:flex;align-items:center;justify-content:center;font-size:34px;font-weight:700;cursor:pointer;border:1px solid #1f3a44;background:#12202a}
+.btn:active{filter:brightness(1.4)}
+.aa{background:#0d9488;border-color:#0d9488;color:#fff}
+#car{position:absolute;pointer-events:none}
+.m{display:none}.m.show{display:block}
+</style></head><body>
+<div id="bar">
+ Modo: <button id="bC" class="on">Conduciendo</button><button id="bP">Estacionado</button>
+ · Velocidad: <input id="sp" type="range" min="0" max="120" value="42"> <span id="spv">42</span> km/h
+ <label><input id="auto" type="checkbox"> auto por velocidad</label>
+ · <span style="color:#7f97a3">datos de ejemplo, no reales</span>
+</div>
+<div id="wrap"><div id="scr">
+ <img id="car" src="gx3.png" alt="">
+ <div style="position:absolute;left:40px;top:28px"><div id="clock" class="big" style="font-size:78px">9:52</div><div id="date" style="font-size:26px;color:#8aa3a8;margin-top:6px"></div></div>
+ <div style="position:absolute;right:40px;top:34px;font-size:30px;color:#5eead4">☀ 31° &nbsp; ⚡ 87%</div>
+
+ <!-- CONDUCIENDO -->
+ <div class="m show" id="mC">
+  <div style="position:absolute;left:40px;top:190px"><span id="spd" class="big" style="font-size:190px">42</span><span style="font-size:36px;color:#8aa3a8"> km/h</span></div>
+  <div class="card" style="left:40px;top:430px;width:700px;height:150px;display:flex;align-items:center;gap:30px"><span style="font-size:96px;color:#5eead4">↰</span><div><div style="font-size:52px;font-weight:700">300 m</div><div style="font-size:28px;color:#8aa3a8">Av. Principal</div></div></div>
+  <div class="card" style="left:40px;top:596px;width:1130px;height:100px;padding:0 26px;display:flex;align-items:center;gap:22px;background:#2b1620;border-color:#46222f;border-radius:50px">
+    <div style="width:64px;height:64px;border-radius:12px;background:#7a3144"></div><div style="flex:1;font-size:30px"><b>Título de la canción</b> <span style="color:#c7a3ad">· Artista</span></div><span style="font-size:44px;letter-spacing:22px">⏮▶⏭</span></div>
+  <div class="btn aa" style="left:1200px;top:596px;width:520px;height:100px;font-size:36px">Android Auto</div>
+  <div class="card" style="left:1200px;top:150px;width:240px;height:200px"><div class="lbl">Notif.</div><div class="big" style="color:#fbbf24;margin-top:18px">3</div></div>
+  <div class="card" style="left:1470px;top:150px;width:250px;height:200px"><div class="lbl">Garaje</div><div style="font-size:30px;margin-top:20px">Seguro<br><span style="color:#fbbf24">en 12 días</span></div></div>
+  <div class="card" style="left:1200px;top:376px;width:520px;height:190px"><div class="lbl">Estacionamiento</div><div style="font-size:30px;margin-top:16px">Guardado ayer 18:40<br><span style="color:#8aa3a8;font-size:24px">Toca para ver la ruta</span></div></div>
+ </div>
+
+ <!-- ESTACIONADO -->
+ <div class="m" id="mP">
+  <div style="position:absolute;left:40px;top:128px;padding:8px 22px;border-radius:30px;background:#12301e;color:#4ade80;font-size:26px">● Estacionado · video disponible</div>
+  <div class="btn" style="left:40px;top:400px;width:330px;height:190px;background:#e11d2e;border:0;color:#fff">YouTube</div>
+  <div class="btn" style="left:394px;top:400px;width:330px;height:190px;background:#6d3fc9;border:0;color:#fff">Twitch</div>
+  <div class="btn" style="left:748px;top:400px;width:330px;height:190px;background:#3b4a56;border:0;color:#fff">Mis videos</div>
+  <div class="btn" style="left:1102px;top:400px;width:330px;height:190px;background:#222;border:2px dashed #fbbf24;color:#9aa5ae;flex-direction:column">Netflix 🔒<span style="font-size:22px;font-weight:400;color:#fbbf24">puede verse negro</span></div>
+  <div class="btn aa" style="left:1456px;top:400px;width:264px;height:190px;font-size:30px">Android Auto</div>
+  <div class="card" style="left:40px;top:606px;width:1680px;height:92px;padding:0 26px;display:flex;align-items:center;gap:22px;background:#2b1620;border-color:#46222f;border-radius:46px"><div style="flex:1;font-size:30px"><b>Título de la canción</b> <span style="color:#c7a3ad">· Artista</span></div><span style="font-size:44px;letter-spacing:22px">⏮▶⏭</span></div>
+ </div>
+</div></div>
+<script>
+const $=id=>document.getElementById(id),scr=$('scr'),wrap=$('wrap');
+function fit(){scr.style.transform='scale('+wrap.clientWidth/1760+')'}addEventListener('resize',fit);fit();
+const car=$('car');
+function place(mode){ if(mode=='C'){Object.assign(car.style,{left:'780px',top:'110px',width:'440px',opacity:.9})}else{Object.assign(car.style,{left:'1180px',top:'12px',width:'420px',opacity:.9})}}
+function mode(m){$('mC').classList.toggle('show',m=='C');$('mP').classList.toggle('show',m=='P');$('bC').classList.toggle('on',m=='C');$('bP').classList.toggle('on',m=='P');place(m)}
+$('bC').onclick=()=>mode('C');$('bP').onclick=()=>mode('P');
+let still=0;
+$('sp').oninput=e=>{const v=+e.target.value;$('spv').textContent=v;$('spd').textContent=v;
+ if($('auto').checked){ if(v>8)mode('C'); else{clearTimeout(still);still=setTimeout(()=>{if(+$('sp').value<=8)mode('P')},5000)} }}
+const d=new Date();$('clock').textContent=d.toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit'});
+$('date').textContent=d.toLocaleDateString('es',{weekday:'short',day:'numeric',month:'short'});
+mode('C');
+</script></body></html>

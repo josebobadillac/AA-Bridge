@@ -34,15 +34,17 @@ class CarVideoEncoder(
             setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface)
             setInteger(MediaFormat.KEY_BIT_RATE, bitRate)
             setInteger(MediaFormat.KEY_FRAME_RATE, fps)
-            // CarbitLink's values: a keyframe every 3 s, and repeats only on a screen static for 100 ms.
+            // CarbitLink's values: a keyframe every 3 s (we use 1 s: blur recovers faster), and repeats only on a screen static for 100 ms.
             // Repeating every frame interval can slip copies between AA's frames and overflow the pull queue.
-            setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 3)
+            setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 1)
             setLong(MediaFormat.KEY_REPEAT_PREVIOUS_FRAME_AFTER, 100_000L)
             setInteger(MediaFormat.KEY_PROFILE, MediaCodecInfo.CodecProfileLevel.AVCProfileBaseline)
             // 1920-wide frames exceed Level 3.1. QDLink 1.9.8 switches to 4.0 there too.
             val level = if (maxOf(width, height) >= 1920) MediaCodecInfo.CodecProfileLevel.AVCLevel4 else MediaCodecInfo.CodecProfileLevel.AVCLevel31
             setInteger(MediaFormat.KEY_LEVEL, level)
             setInteger(MediaFormat.KEY_LOW_LATENCY, 1)
+            // Variable bitrate: spend bits where the picture moves instead of starving it (blur seen on the GX3 Pro).
+            setInteger(MediaFormat.KEY_BITRATE_MODE, MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_VBR)
             // No KEY_PRIORITY / KEY_OPERATING_RATE / QTI low-latency: 1.2.0 added them and two users' encoders
             // then never output a frame, so the car hung on initializing. 1.1.1 ran without them.
         }
@@ -77,16 +79,28 @@ class CarVideoEncoder(
         }
         val handler = Handler(thread.looper)
         codec.setCallback(callback, handler)
-        try {
-            codec.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
-        } catch (e: Exception) {
-            // Some encoders reject the baseline/level/low-latency hints; retry plain.
-            log("encoder configure with hints failed, retrying plain: $e")
-            listOf(MediaFormat.KEY_PROFILE, MediaFormat.KEY_LEVEL, MediaFormat.KEY_LOW_LATENCY).forEach { format.removeKey(it) }
-            codec.reset()
-            codec.setCallback(callback, handler)
-            codec.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
+        // Some encoders reject optional hints. Drop them in stages, keeping as many as the encoder accepts
+        // (this phone's Qualcomm encoder only refuses low-latency, so VBR/profile/level survive).
+        val stages = listOf(
+            emptyList(),
+            listOf(MediaFormat.KEY_LOW_LATENCY),
+            listOf(MediaFormat.KEY_LOW_LATENCY, MediaFormat.KEY_BITRATE_MODE),
+            listOf(MediaFormat.KEY_LOW_LATENCY, MediaFormat.KEY_BITRATE_MODE, MediaFormat.KEY_PROFILE, MediaFormat.KEY_LEVEL),
+        )
+        var configured = false
+        for ((i, drop) in stages.withIndex()) {
+            try {
+                drop.forEach { format.removeKey(it) }
+                if (i > 0) { codec.reset(); codec.setCallback(callback, handler) }
+                codec.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
+                configured = true
+                if (i > 0) log("encoder configured without: $drop")
+                break
+            } catch (e: Exception) {
+                log("encoder configure failed (stage $i, then dropping more hints): $e")
+            }
         }
+        if (!configured) throw IllegalStateException("encoder could not be configured")
         inputSurface = codec.createInputSurface()
         codec.start()
         log("encoder started: ${codec.name} ${width}x$height ${fps}fps ${bitRate}bps")
